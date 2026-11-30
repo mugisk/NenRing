@@ -129,12 +129,79 @@ struct DiagnosticReport: Codable, Equatable, Sendable {
         let logCapturedAt: Date
     }
 
+    /// Explicit public schema, independent of additions to the internal profile.
+    struct NANDProfile: Codable, Equatable, Sendable {
+        let unmapSupported: Bool?
+        let capturedAt: Date?
+        let modelNumber: String
+        let logicalCapacityBytes: UInt64
+        let nandVendor: String?
+        let nandMarketingName: String?
+        let defaultBitsPerCell: Int?
+        let controllerClass: String?
+        let chipID: String?
+        let firmwareVersion: String?
+        let mspVersion: String?
+        let pageSize: UInt64?
+        let pagesPerBlockNative: UInt64?
+        let pagesPerBlockSLC: UInt64?
+        let sectorsPerPage: UInt64?
+        let blocksPerCAU: UInt64?
+        let cauPerDie: UInt64?
+        let numBus: Int?
+        let diesPerBus: [Int]?
+        let busToMSP: [Int]?
+        let numDIP: Int?
+        let sectorsPerFullBand: UInt64?
+        let sectorsPerFullBandSLC: UInt64?
+        let packageBlocksAtEOL: UInt64?
+        let appleNANDStatus: String?
+        let physicalInterconnect: String?
+        let physicalInterconnectLocation: String?
+        let profileVersion: Int
+
+        init(_ profile: AppleNANDHardwareProfile) {
+            unmapSupported = profile.unmapSupported
+            capturedAt = profile.capturedAt
+            modelNumber = profile.modelNumber
+            logicalCapacityBytes = profile.logicalCapacityBytes
+            nandVendor = profile.nandVendor
+            nandMarketingName = profile.nandMarketingName
+            defaultBitsPerCell = profile.defaultBitsPerCell
+            controllerClass = profile.controllerClass
+            chipID = profile.chipID
+            firmwareVersion = profile.firmwareVersion
+            mspVersion = profile.mspVersion
+            pageSize = profile.pageSize
+            pagesPerBlockNative = profile.pagesPerBlockNative
+            pagesPerBlockSLC = profile.pagesPerBlockSLC
+            sectorsPerPage = profile.sectorsPerPage
+            blocksPerCAU = profile.blocksPerCAU
+            cauPerDie = profile.cauPerDie
+            numBus = profile.numBus
+            diesPerBus = profile.diesPerBus
+            busToMSP = profile.busToMSP
+            numDIP = profile.numDIP
+            sectorsPerFullBand = profile.sectorsPerFullBand
+            sectorsPerFullBandSLC = profile.sectorsPerFullBandSLC
+            packageBlocksAtEOL = profile.packageBlocksAtEOL
+            appleNANDStatus = profile.appleNANDStatus
+            physicalInterconnect = profile.physicalInterconnect
+            physicalInterconnectLocation = profile.physicalInterconnectLocation
+            profileVersion = profile.profileVersion
+        }
+    }
+
+    var hasDirectFTLReading: Bool {
+        observedInstruments.contains { $0.sourceArtifact == ASPToolSourceArtifact.directFTL.rawValue }
+    }
+
     let schemaVersion: Int
     let generatedAt: Date
     let app: App
     let host: DiagnosticHostEnvironment
     let storage: Storage?
-    let appleStorageProfile: AppleNANDHardwareProfile?
+    let appleStorageProfile: NANDProfile?
     let directFTLContract: DirectFTLContract
     let latestFTLSnapshot: FTLSnapshotSummary?
     let observedInstruments: [ObservedInstrument]
@@ -194,7 +261,7 @@ enum DiagnosticReportBuilder {
             app: app,
             host: host,
             storage: smart.map { storage($0, capabilities: capabilities) },
-            appleStorageProfile: profile,
+            appleStorageProfile: profile.map(DiagnosticReport.NANDProfile.init),
             directFTLContract: DiagnosticReport.DirectFTLContract(
                 targetSelection: targetResolution.map {
                     .init(state: $0.state.rawValue, method: "selectedDiskAncestry",
@@ -227,6 +294,10 @@ enum DiagnosticReportBuilder {
     /// Dates are written as UTC days so a shared report does not reveal
     /// when the Mac was in use.
     static func encode(_ report: DiagnosticReport) throws -> Data {
+        try prepare(report).data
+    }
+
+    static func prepare(_ report: DiagnosticReport, excludedIdentifiers: [String] = []) throws -> PreparedDiagnosticReport {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "UTC")
@@ -234,7 +305,7 @@ enum DiagnosticReportBuilder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .formatted(formatter)
-        return try encoder.encode(report)
+        return try PreparedDiagnosticReport(encoded: encoder.encode(report), excludedIdentifiers: excludedIdentifiers)
     }
 
     private static func storage(_ smart: DriveSnapshot, capabilities: StorageDeviceCapabilities) -> DiagnosticReport.Storage {
@@ -343,6 +414,44 @@ enum DiagnosticReportSharing {
     static let newIssueURL = URL(string: "https://github.com/mugisk/NenRing/issues/new")!
     static let issueTemplate = "diagnostic-report.yml"
 
+    /// Build the public summary from coarse, allowlisted fields only.
+    struct CompatibilitySummary {
+        let environment: String
+        let result: String
+
+        init(_ report: DiagnosticReport, lastDirectReadFailed: Bool = false, japanese: Bool = false) {
+            let cpu = report.host.cpuBrand ?? ""
+            let chip = cpu.range(of: #"^Apple M[0-9]{1,2}\b"#, options: .regularExpression)
+                .map { String(cpu[$0]) } ?? "Mac"
+            let version = report.host.osVersion
+            let major = version.range(of: #"^[0-9]{1,2}(?=\.|$)"#, options: .regularExpression)
+                .map { String(version[$0]) } ?? (japanese ? "不明" : "unknown")
+            environment = "\(chip) / macOS \(major)"
+            let recorded = japanese ? "記録あり" : "saved reading"
+            let missing = japanese ? "記録なし" : "no saved reading"
+            let smart = report.storage == nil ? missing : recorded
+            let temperature = report.storage?.temperatureCelsius == nil
+                ? (japanese ? "未取得" : "unavailable") : (japanese ? "取得済み" : "available")
+            let ftl = report.hasDirectFTLReading ? recorded : missing
+            let failureNote = japanese ? "（直近の取得に失敗）" : " (last collection attempt failed)"
+            let temperatureLabel = japanese ? "温度" : "Temperature"
+            result = "SMART: \(smart)\n\(temperatureLabel): \(temperature)\nDirect FTL: \(ftl)\(lastDirectReadFailed ? failureNote : "")"
+        }
+
+        var text: String { environment + "\n" + result }
+
+        var issueURL: URL {
+            var components = URLComponents(url: DiagnosticReportSharing.newIssueURL, resolvingAgainstBaseURL: false)!
+            components.queryItems = [
+                URLQueryItem(name: "template", value: "compatibility-report.yml"),
+                URLQueryItem(name: "title", value: "[Compatibility] " + environment),
+                URLQueryItem(name: "environment", value: environment),
+                URLQueryItem(name: "result", value: result)
+            ]
+            return components.url ?? DiagnosticReportSharing.newIssueURL
+        }
+    }
+
     struct SummaryItem: Equatable, Sendable {
         let label: String
         let value: String
@@ -385,7 +494,7 @@ enum DiagnosticReportSharing {
             SummaryItem(label: "Mac", value: mac.isEmpty ? "-" : mac),
             SummaryItem(label: "macOS", value: report.host.osVersion + (report.host.osBuild.map { " (\($0))" } ?? "")),
             SummaryItem(label: "SSD", value: ssd ?? "SMART未取得"),
-            SummaryItem(label: "Direct FTL", value: report.latestFTLSnapshot == nil ? "保存済みの値なし" : "保存済みの値あり")
+            SummaryItem(label: "Direct FTL", value: report.hasDirectFTLReading ? "保存済みの値あり" : "保存済みの値なし")
         ]
     }
 

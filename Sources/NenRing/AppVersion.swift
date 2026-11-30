@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppVersion {
-    private static let fallbackShortVersion = "0.2.0"
+    private static let fallbackShortVersion = "0.3.0"
 
     static var shortVersion: String {
         infoValue("CFBundleShortVersionString") ?? fallbackShortVersion

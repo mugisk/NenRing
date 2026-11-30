@@ -24,15 +24,11 @@ It reads SMART data (Self-Monitoring, Analysis and Reporting Technology, also wr
 Using available readings, it displays SMART warnings and increases in bad blocks, uncorrectable errors and other error counters. FTL comparisons based on provisional interpretation are labeled “Provisional.”
 
 > [!NOTE]
-> NenRing is under active development, so its forecast calculations and displays may change. Forecasts are research estimates, not Apple ratings, warranties or failure predictions. It is built to work on other models and macOS releases, but acquisition and forecasts have been checked on real hardware only with one M1 MacBook Air.
+> NenRing is under active development, so its forecast calculations and displays may change. Forecasts are research estimates, not Apple ratings, warranties or failure predictions. It is built to work on other models and macOS releases, but acquisition and forecasts have been checked on real hardware only with one 256 GB M1 MacBook Air with Hynix TLC NAND. Predicted lifespan and retention performance have not been validated.
 
-Compatibility reports and diagnostic reports are welcome.
+Compatibility reports are welcome.
 
-[Report how NenRing works on your Mac](https://github.com/mugisk/NenRing/issues/new?template=compatibility-report.yml) · [Share a diagnostic report](https://github.com/mugisk/NenRing/issues/new?template=diagnostic-report.yml)
-
-Both forms require a GitHub account. Your username, report and attachments will be public.
-
-[Install](#install) · [Features](#features) · [Supported storage](#supported-storage) · [Privacy and data](#privacy-and-data) · [Documentation](docs/README.en.md) · [Report your Mac](#contributing-hardware-data)
+[Install](#install) · [Features](#features) · [Supported storage](#supported-storage) · [Privacy and data](#privacy-and-data) · [Documentation](docs/README.en.md) · [Report compatibility](#compatibility-reports-and-diagnostic-files)
 
 ### Menu bar
 
@@ -117,7 +113,7 @@ The app bundle is built at `build/NenRing.app` and signed ad hoc. You can run it
 - **Research views:** FTL topology, WAF, retention research models, reliability events, and raw values with their provenance.
 - **Values that cannot be read:** shown as unavailable, never replaced with 0 or "healthy". Unrecognized legacy diagnostics and external-tool output retain their original wording.
 - **Japanese and English:** the interface supports both languages.
-- **Diagnostic report export:** helps extend support to other Macs. See [Contributing hardware data](#contributing-hardware-data).
+- **Diagnostic report export:** helps extend support to other Macs. See [Compatibility reports and diagnostic files](#compatibility-reports-and-diagnostic-files).
 
 <details>
 <summary>About the four forecast scenarios</summary>
@@ -182,25 +178,16 @@ defaults delete io.github.mugisk.NenRing
 
 </details>
 
-## Contributing hardware data
+<a id="contributing-hardware-data"></a>
 
-Acquisition, parsing and forecast calculations have been checked on a single machine: a 256 GB MacBook Air (M1), with Hynix TLC NAND. This does not validate predicted lifespan or retention performance. Reports from other Macs, capacities and macOS builds help establish acquisition coverage. A report is useful without Direct FTL values.
+## Compatibility reports and diagnostic files
 
-[Report how NenRing works on your Mac](https://github.com/mugisk/NenRing/issues/new?template=compatibility-report.yml) · [Share a diagnostic report](https://github.com/mugisk/NenRing/issues/new?template=diagnostic-report.yml)
+You can report your results even if Direct FTL readings are unavailable. Open **Settings → General → Application → Diagnostic report → Share…** and choose an option.
 
-For a compatibility report, enter your Mac model, macOS version and what worked or failed. No attachment is needed. To share a diagnostic file, follow the steps below.
+- **Report compatibility** lets you copy a summary of the available readings or open a GitHub draft with the summary filled in. [Compatibility report form](https://github.com/mugisk/NenRing/issues/new?template=compatibility-report.yml)
+- **Share diagnostic file** lets you preview and save a JSON file with hardware configuration and usage data. Attach the saved file to the [diagnostic report form](https://github.com/mugisk/NenRing/issues/new?template=diagnostic-report.yml).
 
-1. Open **Settings → General → Application → Diagnostic report** and click **Share…**. In Japanese: **設定 → 一般 → アプリ → 診断レポート → 提供する…**.
-2. In the window that opens, click **Save…** and save the file.
-3. Click **Open an issue on GitHub**, drag the saved file into the Diagnostic report field, check the required Sharing review box and submit. You need a GitHub account.
-
-> **What is shared**
->
-> - Included: the Mac's model identifier, chip and macOS build; the app version; the SSD model, firmware, capacity and a S.M.A.R.T. summary (including power-on hours, data written and temperature); the NAND configuration; an FTL summary. Dates are rounded to the day.
-> - Not included: serial numbers, device paths, device IDs.
-> - Issues and attachments are public. Remove anything you do not want to share from the file before posting. The app never sends anything by itself.
-
-[Diagnostic report details](docs/DIAGNOSTIC_REPORTS.en.md) describes the exported fields and how reports are reviewed.
+Posting requires a GitHub account. Your username, issue text and attachments become public when you post. [Shared fields and automatic masking](docs/DIAGNOSTIC_REPORTS.en.md)
 
 ## Contributing
 

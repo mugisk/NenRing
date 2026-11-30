@@ -8,10 +8,10 @@ body:
       value: |
         **Issues and attachments on this repository are public.** Anyone can read and download what you post here.
 
-        In NenRing, open **Settings → General → Application → Diagnostic report → Share…** (Japanese UI: **設定 → 一般 → アプリ → 診断レポート → 提供する…**), click **Save…**, then **Open an issue on GitHub**. The title is filled in for you.
+        In NenRing, open **Settings → General → Application → Diagnostic report → Share…** (Japanese UI: **設定 → 一般 → アプリ → 診断レポート → 提供する…**), choose **Share diagnostic file** if shown, click **Save…**, then **Open an issue on GitHub**. The title is filled in for you.
 
         The report contains no serial numbers, device paths or device IDs, but does contain hardware details and usage counters. Dates are rounded to the day. Review it and remove anything you prefer not to share. Do not attach raw probe binaries, sysdiagnose archives or full logs.
-        投稿内容と添付ファイルは公開されます。設定の「一般」→「アプリ」→「診断レポート」→「提供する…」で保存したJSONを確認し、公開したくない項目は削除してください。
+        投稿内容と添付ファイルは公開されます。設定の「一般」→「アプリ」→「診断レポート」→「提供する…」で「診断ファイルを共有」が表示される場合は選択し、保存したJSONを確認し、公開したくない項目は削除してください。
   - type: textarea
     id: report
     attributes:

@@ -92,6 +92,61 @@ final class DiagnosticReportTests: XCTestCase {
                        ["Mac14,2 · Apple M2", "26.0.0 (26A123)", "APPLE SSD AP0512Z · 512 GB", "保存済みの値あり"])
     }
 
+    func testPreparedReportMasksWholeFieldsAndSharingMetadata() throws {
+        let report = DiagnosticReportBuilder.make(
+            host: .init(hardwareModel: "/Users/山田 太郎", cpuBrand: "user@example.org",
+                        osVersion: "26.0", osBuild: "26B123"), app: app, smart: smart(),
+            capabilities: capabilities, profile: nil, ftlSnapshots: [],
+            asptoolVerifiedEnvironments: [.init(sourceBuild: "26B123", firmware: "/Volumes/My Backup Drive",
+                                                 macOSVersion: nil, logCapturedAt: now, recordedAt: now)], now: now)
+        let prepared = try DiagnosticReportBuilder.prepare(report)
+        XCTAssertEqual(prepared.maskedFields["hardwareModel"], 1)
+        XCTAssertEqual(prepared.maskedFields["firmware"], 1)
+        let json = String(decoding: prepared.data, as: UTF8.self)
+        for secret in ["山田", "user@example.org", "Backup Drive", "SECRET-SERIAL"] {
+            XCTAssertFalse(json.contains(secret))
+            XCTAssertFalse(prepared.fileName.contains(secret))
+            XCTAssertFalse((prepared.issueURL.absoluteString.removingPercentEncoding ?? "").contains(secret))
+        }
+        XCTAssertTrue(json.contains("APPLE SSD AP0512Z"))
+        // Even a string with a valid field format is private when it is the selected serial.
+        let collision = try DiagnosticReportBuilder.prepare(report, excludedIdentifiers: ["ap0512z"])
+        XCTAssertEqual(collision.maskedFields["model"], 1)
+        XCTAssertFalse(String(decoding: collision.data, as: UTF8.self).contains("AP0512Z"))
+    }
+
+    func testImportedHistoryAloneDoesNotImplyDirectFTLRead() {
+        let imported = ASPToolDiagnosticsSnapshot(capturedAt: now, captureQuality: .explicit,
+            deviceID: "serial:SECRET-SERIAL-123", sourceArtifact: .extractedASPTool,
+            sourceBuild: "26B123", firmware: "1000")
+        func make(_ history: [ASPToolDiagnosticsSnapshot]) -> DiagnosticReport {
+            DiagnosticReportBuilder.make(host: host(build: "26B123"), app: app, smart: smart(),
+                capabilities: capabilities, profile: nil, ftlSnapshots: history, now: now)
+        }
+        let missing = make([imported])
+        XCTAssertFalse(missing.hasDirectFTLReading)
+        XCTAssertTrue(DiagnosticReportSharing.CompatibilitySummary(missing, lastDirectReadFailed: true)
+            .result.contains("no saved reading (last collection attempt failed)"))
+        XCTAssertTrue(make([ftl(now.addingTimeInterval(-60), build: "26B123", firmware: "1000"), imported]).hasDirectFTLReading)
+    }
+
+    func testCompatibilityDraftContainsOnlyPreviewFields() throws {
+        let report = DiagnosticReportBuilder.make(
+            host: host(build: "SECRET-BUILD"), app: app, smart: smart(), capabilities: capabilities,
+            profile: nil, ftlSnapshots: [], now: now)
+        let summary = DiagnosticReportSharing.CompatibilitySummary(report)
+        XCTAssertEqual(summary.environment, "Apple M2 / macOS 26")
+        XCTAssertEqual(summary.result, "SMART: saved reading\nTemperature: available\nDirect FTL: no saved reading")
+        let items = try XCTUnwrap(URLComponents(url: summary.issueURL, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(items, [
+            URLQueryItem(name: "template", value: "compatibility-report.yml"),
+            URLQueryItem(name: "title", value: "[Compatibility] " + summary.environment),
+            URLQueryItem(name: "environment", value: summary.environment),
+            URLQueryItem(name: "result", value: summary.result)
+        ])
+        XCTAssertEqual(summary.text, summary.environment + "\n" + summary.result)
+    }
+
     func testSharingFileNameKeepsOnlySafeCharacters() {
         let report = DiagnosticReportBuilder.make(
             host: DiagnosticHostEnvironment(hardwareModel: "Mac/14 2", cpuBrand: nil, osVersion: "26.0.0", osBuild: nil),
