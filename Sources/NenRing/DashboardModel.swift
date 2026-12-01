@@ -955,6 +955,17 @@ final class DashboardModel: ObservableObject {
     /// Injectable so tests can simulate other macOS builds.
     var runtimeOSBuild: () -> String? = { DiagnosticHostEnvironment.current().osBuild }
 
+    private var failedDirectFTLDeviceID: String?
+    var selectedDeviceDirectReadFailed: Bool {
+        guard let id = snapshot?.deviceID, !id.isEmpty else { return false }
+        return failedDirectFTLDeviceID == id
+    }
+
+    func prepareDiagnosticReport(_ report: DiagnosticReport) throws -> PreparedDiagnosticReport {
+        let identifiers = [snapshot?.serialNumber, snapshot?.deviceID, snapshot?.devicePath].compactMap { $0 }
+        return try DiagnosticReportBuilder.prepare(report, excludedIdentifiers: identifiers)
+    }
+
     func makeDiagnosticReport(now: Date = Date()) -> DiagnosticReport {
         DiagnosticReportBuilder.make(
             host: .current(),
@@ -978,17 +989,16 @@ final class DashboardModel: ObservableObject {
     /// Writes a contributor diagnostic report only to a user-chosen file and
     /// returns where it was saved, or nil when the user cancelled. Nothing is
     /// uploaded; the user decides whether and where to share it.
-    func saveDiagnosticReport(_ report: DiagnosticReport) throws -> URL? {
-        let data = try DiagnosticReportBuilder.encode(report)
+    func saveDiagnosticReport(_ report: PreparedDiagnosticReport) throws -> URL? {
         let panel = NSSavePanel()
         panel.title = UIString.text("診断レポートを保存")
         panel.message = UIString.text("シリアル番号・デバイスパスは含みません。共有前に内容を確認してください")
         panel.prompt = UIString.text("保存")
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = DiagnosticReportSharing.fileName(for: report)
+        panel.nameFieldStringValue = report.fileName
 
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
-        try data.write(to: url, options: .atomic)
+        try report.data.write(to: url, options: .atomic)
         return url
     }
 
@@ -1696,6 +1706,7 @@ final class DashboardModel: ObservableObject {
         let router = ASPDirectArtifactRouter()
         let deviceID = snapshot?.deviceID
         let deviceContext = currentDeviceContext
+        failedDirectFTLDeviceID = nil
 
         do {
             let allowUnreviewedBuild = force || !executionReview.isReviewed
@@ -1762,6 +1773,7 @@ final class DashboardModel: ObservableObject {
             }
             return normalizedSnapshot
         } catch {
+            failedDirectFTLDeviceID = deviceID
             recordASPDirectFTLFailure(error)
             aspDirectFTLStatusMessage = error.localizedDescription
             aspDirectStatusMessage = "FTL allの定期取得に失敗しました: \(error.localizedDescription)"

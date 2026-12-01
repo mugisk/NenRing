@@ -1525,3 +1525,22 @@
 "%.1f ページ/秒" = "%.1f pages/s";
 "取得可能なプロセスの書込速度上位3件と、システムのスワップアウトを表示します。対象SSDへの物理書込量とは異なります。" = "Top three observable writers and system swap-outs. These counters cover the whole Mac and do not measure physical writes to the selected SSD.";
 "直近24時間" = "Last 24 hours";
+
+"動作報告と診断レポート" = "Compatibility and diagnostic reports";
+"簡易報告" = "Compatibility summary";
+"詳細レポート" = "Detailed report";
+"報告形式" = "Report type";
+"簡易報告にはチップ系列、macOSのメジャーバージョン、取得状況のみを含めます。共有する内容は以下のとおりです。" = "The summary includes only the chip family, major macOS version and data availability. Review the exact contents below.";
+"要約をコピー" = "Copy summary";
+"GitHubで下書きを開く" = "Open draft on GitHub";
+"下書きを開くと、この要約がGitHubに渡ります。投稿前に編集できます。" = "Opening a draft sends this summary to GitHub. You can edit it before posting.";
+"GitHubへの投稿にはアカウントが必要です。投稿者名と投稿内容は公開されます。" = "Posting requires a GitHub account. Your username and submission will be public.";
+"取得状況をまとめた簡易報告、または詳細な診断レポートを共有できます。" = "Share a compatibility summary or a detailed diagnostic report.";
+"保存するJSONの全文" = "JSON to be saved";
+"自動マスク：%@" = "Automatically masked: %@";
+"共有用JSONを生成できませんでした。" = "Could not prepare the JSON for sharing.";
+"動作状況を報告" = "Report compatibility";
+"診断ファイルを共有" = "Share diagnostic file";
+"このMacで取得できた項目を報告します。下の内容がGitHubの下書きに入ります。ファイルの添付は不要です。" = "Report which readings are available on this Mac. The text below goes into the GitHub draft. No attachment is needed.";
+"下書きを開いた後に内容を編集できます。GitHubで送信すると公開されます。" = "You can edit the draft on GitHub. Submitting it makes it public.";
+"SSDの使用量や取得値を詳しく報告できます。内容を確認し、保存したJSONをGitHubの報告フォームに添付してください。" = "Share detailed SSD usage and readings. Review the JSON below, save it, then attach it to the GitHub report.";

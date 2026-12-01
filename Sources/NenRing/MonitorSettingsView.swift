@@ -690,7 +690,7 @@ struct MonitorSettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             localizedText("診断レポート")
-                            localizedText("ほかのMacでの動作確認に使うファイルを保存し、GitHubで共有する手順を案内します。シリアル番号とデバイスパスは含まず、自動送信もしません。")
+                            localizedText("取得状況をまとめた簡易報告、または詳細な診断レポートを共有できます。")
                                 .font(.caption)
                                 .foregroundStyle(AppColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
